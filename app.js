@@ -1,66 +1,95 @@
 // =========================================================================
-// CareShield Medicare & Health - Application Logic (app.js)
+// CareShield Medicare & Health - Firebase Modular App Logic (app.js)
+// Uses Firebase v13.5.1 (Auth + Cloud Firestore) with real-time listeners
 // =========================================================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
 
 const BASE_TIME_SLOTS = [
   "09:00 AM", "10:00 AM", "11:00 AM",
   "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM"
 ];
 
-const INSURANCE_PLANS = [
+const DEFAULT_PLANS = [
   {
-    id: "part-ab",
+    id: "plan-part-ab",
     category: "medicare",
     badge: "Original Medicare",
     title: "Medicare Parts A & B",
     subtitle: "Hospital & Medical Foundation",
     description: "Federal health coverage for inpatient hospital care, skilled nursing, outpatient doctor visits, and preventive screenings.",
-    highlights: ["Nationwide access to any Medicare doctor", "Part A hospital coverage ($0 premium for most)", "Baseline required for Supplement or Advantage"]
+    highlights: ["Nationwide access to any Medicare doctor", "Part A hospital coverage ($0 premium for most)", "Baseline required for Supplement or Advantage"],
+    active: true
   },
   {
-    id: "part-c",
+    id: "plan-part-c",
     category: "medicare",
     badge: "All-in-One Plans",
     title: "Medicare Advantage (Part C)",
     subtitle: "Bundled Medical, Drug & Extras",
     description: "Private Medicare-approved plans that combine Parts A & B and usually include Part D prescription drugs plus extra benefits.",
-    highlights: ["$0 monthly premium options in many ZIP codes", "Includes Dental, Vision, Hearing & fitness perks", "Annual out-of-pocket maximum protection"]
+    highlights: ["$0 monthly premium options in many ZIP codes", "Includes Dental, Vision, Hearing & fitness perks", "Annual out-of-pocket maximum protection"],
+    active: true
   },
   {
-    id: "medigap",
+    id: "plan-medigap",
     category: "supplemental",
     badge: "Predictable Costs",
     title: "Medicare Supplement (Medigap)",
     subtitle: "Plans G, N & High-Deductible G",
     description: "Pairs with Original Medicare to pay deductibles, coinsurance, and copayments so you face minimal surprise medical bills.",
-    highlights: ["See any specialist nationwide—no referrals", "Standardized benefits across carriers", "Ideal for frequent travelers"]
+    highlights: ["See any specialist nationwide—no referrals", "Standardized benefits across carriers", "Ideal for frequent travelers"],
+    active: true
   },
   {
-    id: "part-d",
+    id: "plan-part-d",
     category: "supplemental",
     badge: "Prescription Coverage",
     title: "Medicare Part D Drug Plans",
     subtitle: "Standalone Medication Protection",
     description: "Covers retail and mail-order generic and brand-name medications alongside Original Medicare or Medigap.",
-    highlights: ["Formulary check for your exact prescriptions", "Preferred pharmacy copay savings", "Protection against late-enrollment penalties"]
+    highlights: ["Formulary check for your exact prescriptions", "Preferred pharmacy copay savings", "Protection against late-enrollment penalties"],
+    active: true
   },
   {
-    id: "aca-health",
+    id: "plan-aca",
     category: "individual",
     badge: "Under Age 65",
     title: "Individual & Family Health (ACA)",
     subtitle: "Marketplace & Off-Exchange Plans",
     description: "Comprehensive medical coverage for early retirees, self-employed professionals, and families not yet eligible for Medicare.",
-    highlights: ["Income-based premium tax credit screening", "100% covered preventive care & checkups", "Bronze, Silver, and Gold deductible tiers"]
+    highlights: ["Income-based premium tax credit screening", "100% covered preventive care & checkups", "Bronze, Silver, and Gold deductible tiers"],
+    active: true
   },
   {
-    id: "ancillary",
+    id: "plan-ancillary",
     category: "individual",
     badge: "Extra Protection",
     title: "Dental, Vision & Hospital Indemnity",
     subtitle: "Standalone Ancillary Coverage",
     description: "Affordable add-on policies designed to cover routine dental cleanings, eyewear, hearing aids, and hospital stay cash benefits.",
-    highlights: ["No waiting periods on preventive dental", "Covers Medicare Advantage copay gaps", "Year-round enrollment available"]
+    highlights: ["No waiting periods on preventive dental", "Covers Medicare Advantage copay gaps", "Year-round enrollment available"],
+    active: true
   }
 ];
 
@@ -121,72 +150,137 @@ function getTomorrowISO(offsetDays = 1) {
   return d.toISOString().split("T")[0];
 }
 
-const DEFAULT_APPOINTMENTS = [
-  {
-    id: "APT-1001",
-    clientName: "Robert & Evelyn Vance",
-    clientPhone: "(555) 391-8821",
-    clientEmail: "rvance@example.com",
-    clientZip: "90210",
-    service: "New to Medicare (Turning 65)",
-    format: "In-Office Visit",
-    date: getTomorrowISO(1),
-    time: "10:00 AM",
-    notes: "Turning 65 in two months; comparing Plan G vs Advantage.",
-    status: "Confirmed"
-  },
-  {
-    id: "APT-1002",
-    clientName: "Arthur Pendelton",
-    clientPhone: "(555) 842-1904",
-    clientEmail: "arthur.p@example.com",
-    clientZip: "90212",
-    service: "Part D Prescription Cost Analysis",
-    format: "Phone Consultation",
-    date: getTomorrowISO(1),
-    time: "02:00 PM",
-    notes: "Takes 4 maintenance medications; wants CVS preferred pricing.",
-    status: "Pending"
-  },
-  {
-    id: "APT-1003",
-    clientName: "Linda Morales",
-    clientPhone: "(555) 619-4430",
-    clientEmail: "lmorales@example.com",
-    clientZip: "90045",
-    service: "Retiring Past 65 Employer Transition",
-    format: "Video Call (Zoom/Meet)",
-    date: getTomorrowISO(2),
-    time: "11:00 AM",
-    notes: "Retiring end of next month; needs CMS-L564 form help.",
-    status: "Pending"
-  }
-];
-
+// Live in-memory cache synced with Firestore
 let state = {
-  services: JSON.parse(localStorage.getItem("cs_services")) || DEFAULT_SERVICES,
-  appointments: JSON.parse(localStorage.getItem("cs_appointments")) || DEFAULT_APPOINTMENTS,
-  blockedSlots: JSON.parse(localStorage.getItem("cs_blocked_slots")) || {},
-  closedDays: JSON.parse(localStorage.getItem("cs_closed_days")) || []
+  plans: [...DEFAULT_PLANS],
+  services: [...DEFAULT_SERVICES],
+  appointments: [],
+  bookedSlots: [],      // [{ id, date, time, status }] - no PII, readable publicly
+  availabilityMap: {}   // { "YYYY-MM-DD": { closedDay: bool, blockedSlots: [] } }
 };
 
-function saveState() {
-  localStorage.setItem("cs_services", JSON.stringify(state.services));
-  localStorage.setItem("cs_appointments", JSON.stringify(state.appointments));
-  localStorage.setItem("cs_blocked_slots", JSON.stringify(state.blockedSlots));
-  localStorage.setItem("cs_closed_days", JSON.stringify(state.closedDays));
+let currentPlanFilter = "all";
+let app = null;
+let auth = null;
+let db = null;
+
+if (isFirebaseConfigured()) {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
 }
 
-let isOwnerMode = false;
+// =========================================================================
+// REAL-TIME FIRESTORE LISTENERS
+// =========================================================================
+function startPublicListeners() {
+  if (!db) {
+    renderPlans(currentPlanFilter);
+    renderPublicServices();
+    renderAvailableSlots();
+    return;
+  }
+
+  onSnapshot(collection(db, "plans"), (snapshot) => {
+    if (!snapshot.empty) {
+      state.plans = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    } else {
+      state.plans = [...DEFAULT_PLANS];
+    }
+    renderPlans(currentPlanFilter);
+  });
+
+  onSnapshot(collection(db, "services"), (snapshot) => {
+    if (!snapshot.empty) {
+      state.services = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    } else {
+      state.services = [...DEFAULT_SERVICES];
+    }
+    renderPublicServices();
+  });
+
+  onSnapshot(collection(db, "availability"), (snapshot) => {
+    const map = {};
+    snapshot.docs.forEach(d => {
+      map[d.id] = d.data();
+    });
+    state.availabilityMap = map;
+    renderAvailableSlots();
+  });
+
+  onSnapshot(collection(db, "booked_slots"), (snapshot) => {
+    state.bookedSlots = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAvailableSlots();
+  });
+}
+
+function startOwnerListeners() {
+  if (!db) return;
+
+  onSnapshot(collection(db, "plans"), (snapshot) => {
+    if (!snapshot.empty) {
+      state.plans = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+    refreshOwnerDashboard();
+  });
+
+  onSnapshot(collection(db, "services"), (snapshot) => {
+    if (!snapshot.empty) {
+      state.services = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+    syncServiceDropdowns();
+    refreshOwnerDashboard();
+  });
+
+  const aptQuery = query(collection(db, "appointments"), orderBy("createdAt", "desc"));
+  onSnapshot(aptQuery, (snapshot) => {
+    state.appointments = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    refreshOwnerDashboard();
+  });
+
+  onSnapshot(collection(db, "availability"), (snapshot) => {
+    const map = {};
+    snapshot.docs.forEach(d => {
+      map[d.id] = d.data();
+    });
+    state.availabilityMap = map;
+    renderOwnerAvailability();
+  });
+
+  onSnapshot(collection(db, "booked_slots"), (snapshot) => {
+    state.bookedSlots = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderOwnerAvailability();
+  });
+}
 
 // =========================================================================
-// CLIENT VIEW RENDERING
+// CLIENT WEBSITE FUNCTIONS (index.html)
 // =========================================================================
-function renderPlans(filter = "all") {
+function syncServiceDropdowns() {
+  const activeServices = state.services.filter(s => s.active !== false);
+  const selectEls = [document.getElementById("bookService"), document.getElementById("walkInService")];
+  selectEls.forEach(sel => {
+    if (!sel) return;
+    sel.innerHTML = activeServices
+      .map(s => `<option value="${s.title}">${s.title} (${s.duration})</option>`)
+      .join("");
+  });
+}
+
+window.renderPlans = function(filter = "all") {
+  currentPlanFilter = filter;
   const grid = document.getElementById("plansGrid");
+  if (!grid) return;
+
+  const visiblePlans = state.plans.filter(p => p.active !== false);
   const filtered = filter === "all"
-    ? INSURANCE_PLANS
-    : INSURANCE_PLANS.filter(p => p.category === filter);
+    ? visiblePlans
+    : visiblePlans.filter(p => p.category === filter);
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-500">No plans listed in this category yet.</div>`;
+    return;
+  }
 
   grid.innerHTML = filtered.map(plan => `
     <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
@@ -198,7 +292,7 @@ function renderPlans(filter = "all") {
         <p class="text-sm font-semibold text-teal-700">${plan.subtitle}</p>
         <p class="text-slate-600 text-sm mt-3 leading-relaxed">${plan.description}</p>
         <ul class="mt-4 space-y-2 border-t border-slate-100 pt-4">
-          ${plan.highlights.map(item => `
+          ${(plan.highlights || []).map(item => `
             <li class="flex items-start gap-2 text-sm text-slate-700">
               <span class="text-teal-600 font-bold mt-0.5">✓</span>
               <span>${item}</span>
@@ -207,31 +301,33 @@ function renderPlans(filter = "all") {
         </ul>
       </div>
       <div class="mt-6 pt-4 border-t border-slate-100">
-        <a href="#book" onclick="prefillPlanNote('${plan.title}')" class="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-teal-700 transition">
+        <a href="#book" onclick="prefillPlanNote('${plan.title.replace(/'/g, "\'")}')" class="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-teal-700 transition">
           Compare ${plan.title}
         </a>
       </div>
     </div>
   `).join("");
-}
+};
 
-function filterPlans(category, btnEl) {
+window.filterPlans = function(category, btnEl) {
   document.querySelectorAll(".plan-filter-btn").forEach(b => {
     b.className = "plan-filter-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100";
   });
   btnEl.className = "plan-filter-btn px-4 py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white";
-  renderPlans(category);
-}
+  window.renderPlans(category);
+};
 
 function renderPublicServices() {
   const grid = document.getElementById("publicServicesGrid");
-  const activeServices = state.services.filter(s => s.active);
+  if (!grid) return;
+
+  const activeServices = state.services.filter(s => s.active !== false);
 
   grid.innerHTML = activeServices.map(srv => `
     <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
       <div>
         <div class="flex items-center justify-between gap-2 mb-3">
-          <span class="px-2.5 py-1 rounded-md bg-teal-100 text-teal-900 text-xs font-bold">${srv.fee}</span>
+          <span class="px-2.5 py-1 rounded-md bg-teal-100 text-teal-900 text-xs font-bold">${srv.fee || "$0 Free"}</span>
           <span class="text-xs font-semibold text-slate-500">⏱ ${srv.duration}</span>
         </div>
         <h3 class="text-lg font-bold text-slate-900">${srv.title}</h3>
@@ -243,15 +339,12 @@ function renderPublicServices() {
     </div>
   `).join("");
 
-  const selectEls = [document.getElementById("bookService"), document.getElementById("walkInService")];
-  selectEls.forEach(sel => {
-    if (!sel) return;
-    sel.innerHTML = activeServices.map(s => `<option value="${s.title}">${s.title} (${s.duration})</option>`).join("");
-  });
+  syncServiceDropdowns();
 }
 
-function quickSelectTopic(serviceTitle) {
+window.quickSelectTopic = function(serviceTitle) {
   const sel = document.getElementById("bookService");
+  if (!sel) return;
   for (let opt of sel.options) {
     if (opt.value === serviceTitle) {
       sel.value = serviceTitle;
@@ -259,40 +352,44 @@ function quickSelectTopic(serviceTitle) {
     }
   }
   document.getElementById("book").scrollIntoView({ behavior: "smooth" });
-}
+};
 
-function prefillPlanNote(planTitle) {
+window.prefillPlanNote = function(planTitle) {
   const notes = document.getElementById("clientNotes");
-  notes.value = `Interested in comparing ${planTitle} options in my ZIP code.`;
+  if (notes) {
+    notes.value = `Interested in comparing ${planTitle} options in my ZIP code.`;
+  }
+};
+
+function getBookedTimesForDate(dateStr) {
+  return state.bookedSlots
+    .filter(s => s.date === dateStr && s.status === "Active")
+    .map(s => s.time);
 }
 
-// =========================================================================
-// APPOINTMENT SCHEDULER LOGIC (CLIENT)
-// =========================================================================
-function getBookedSlotsForDate(dateStr) {
-  return state.appointments
-    .filter(a => a.date === dateStr && a.status !== "Cancelled")
-    .map(a => a.time);
-}
-
-function renderAvailableSlots() {
-  const dateStr = document.getElementById("bookDate").value;
+window.renderAvailableSlots = function() {
+  const dateInput = document.getElementById("bookDate");
   const container = document.getElementById("timeSlotsContainer");
   const statusNote = document.getElementById("dateStatusNote");
   const hiddenInput = document.getElementById("selectedTimeSlot");
-  hiddenInput.value = "";
 
+  if (!dateInput || !container || !statusNote || !hiddenInput) return;
+
+  const dateStr = dateInput.value;
+  hiddenInput.value = "";
   if (!dateStr) return;
 
-  if (state.closedDays.includes(dateStr)) {
+  const dayConfig = state.availabilityMap[dateStr] || { closedDay: false, blockedSlots: [] };
+
+  if (dayConfig.closedDay) {
     statusNote.textContent = "Office is closed on this date. Please choose another day.";
     statusNote.className = "text-xs text-rose-600 font-semibold mt-2";
     container.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium">No appointments available on ${dateStr}.</div>`;
     return;
   }
 
-  const booked = getBookedSlotsForDate(dateStr);
-  const ownerBlocked = state.blockedSlots[dateStr] || [];
+  const booked = getBookedTimesForDate(dateStr);
+  const ownerBlocked = dayConfig.blockedSlots || [];
   let availableCount = 0;
 
   container.innerHTML = BASE_TIME_SLOTS.map(slot => {
@@ -315,90 +412,116 @@ function renderAvailableSlots() {
 
   statusNote.textContent = `${availableCount} time slot(s) open on this date.`;
   statusNote.className = "text-xs text-teal-700 font-medium mt-2";
-}
+};
 
-function selectTimeSlot(slot, btnEl) {
+window.selectTimeSlot = function(slot, btnEl) {
   document.querySelectorAll(".slot-btn:not([disabled])").forEach(b => {
     b.className = "slot-btn py-2.5 px-3 rounded-xl border text-sm font-semibold transition bg-white border-slate-300 text-slate-800 hover:border-teal-600 hover:bg-teal-50";
   });
   btnEl.className = "slot-btn py-2.5 px-3 rounded-xl border-2 border-teal-700 bg-teal-700 text-white text-sm font-bold shadow-sm";
   document.getElementById("selectedTimeSlot").value = slot;
-}
+};
 
-function submitAppointment(e) {
+window.submitAppointment = async function(e) {
   e.preventDefault();
+  if (!db) {
+    alert("Firebase is not configured yet. Please add your keys in firebase-config.js.");
+    return;
+  }
+
   const time = document.getElementById("selectedTimeSlot").value;
   if (!time) {
     alert("Please click an available time slot before confirming.");
     return;
   }
 
+  const btn = document.getElementById("submitBookingBtn");
+  btn.disabled = true;
+  btn.textContent = "Saving Appointment...";
+
+  const aptId = "APT-" + Math.floor(1000 + Math.random() * 9000);
+  const dateStr = document.getElementById("bookDate").value;
+
   const newApt = {
-    id: "APT-" + Math.floor(1000 + Math.random() * 9000),
+    id: aptId,
     clientName: document.getElementById("clientName").value.trim(),
     clientPhone: document.getElementById("clientPhone").value.trim(),
     clientEmail: document.getElementById("clientEmail").value.trim(),
     clientZip: document.getElementById("clientZip").value.trim(),
     service: document.getElementById("bookService").value,
     format: document.getElementById("bookFormat").value,
-    date: document.getElementById("bookDate").value,
+    date: dateStr,
     time: time,
     notes: document.getElementById("clientNotes").value.trim() || "—",
-    status: "Pending"
+    status: "Pending",
+    createdAt: serverTimestamp()
   };
 
-  state.appointments.unshift(newApt);
-  saveState();
+  try {
+    await setDoc(doc(db, "appointments", aptId), newApt);
+    await setDoc(doc(db, "booked_slots", aptId), {
+      date: dateStr,
+      time: time,
+      status: "Active"
+    });
 
-  document.getElementById("bookingForm").classList.add("hidden");
-  document.getElementById("bookingConfirmation").classList.remove("hidden");
-  document.getElementById("confirmationSummary").innerHTML = `
-    Thank you, <strong>${newApt.clientName}</strong>. Your <strong>${newApt.format}</strong> for <strong>${newApt.service}</strong> is scheduled for <strong>${newApt.date} at ${newApt.time}</strong> (Ref: <span class="font-mono font-bold">${newApt.id}</span>).
-  `;
-}
+    document.getElementById("bookingForm").classList.add("hidden");
+    document.getElementById("bookingConfirmation").classList.remove("hidden");
+    document.getElementById("confirmationSummary").innerHTML = `
+      Thank you, <strong>${newApt.clientName}</strong>. Your <strong>${newApt.format}</strong> for <strong>${newApt.service}</strong> is scheduled for <strong>${newApt.date} at ${newApt.time}</strong> (Ref: <span class="font-mono font-bold">${newApt.id}</span>).
+    `;
+  } catch (err) {
+    console.error("Booking error:", err);
+    alert("Could not complete booking: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Confirm Appointment";
+  }
+};
 
-function resetBookingForm() {
+window.resetBookingForm = function() {
   document.getElementById("bookingForm").reset();
   document.getElementById("bookDate").value = getTomorrowISO(1);
-  renderAvailableSlots();
+  window.renderAvailableSlots();
   document.getElementById("bookingConfirmation").classList.add("hidden");
   document.getElementById("bookingForm").classList.remove("hidden");
-}
+};
 
 // =========================================================================
-// OWNER PORTAL MANAGEMENT LOGIC
+// OWNER AUTHENTICATION & MANAGEMENT FUNCTIONS (admin.html)
 // =========================================================================
-function togglePortalMode() {
-  isOwnerMode = !isOwnerMode;
-  const clientView = document.getElementById("clientView");
-  const ownerView = document.getElementById("ownerView");
-  const modeLabel = document.getElementById("modeLabel");
-  const modeIcon = document.getElementById("modeIcon");
-  const clientNavLinks = document.getElementById("clientNavLinks");
-  const navBookBtn = document.getElementById("navBookBtn");
-
-  if (isOwnerMode) {
-    clientView.classList.add("hidden");
-    ownerView.classList.remove("hidden");
-    clientNavLinks.classList.add("hidden");
-    navBookBtn.classList.add("hidden");
-    modeLabel.textContent = "Back to Public Website";
-    modeIcon.textContent = "🌐";
-    refreshOwnerDashboard();
-  } else {
-    ownerView.classList.add("hidden");
-    clientView.classList.remove("hidden");
-    clientNavLinks.classList.remove("hidden");
-    navBookBtn.classList.remove("hidden");
-    modeLabel.textContent = "Owner Portal";
-    modeIcon.textContent = "🔒";
-    renderPublicServices();
-    renderAvailableSlots();
+window.ownerLogin = async function(e) {
+  e.preventDefault();
+  if (!auth) {
+    alert("Configure firebase-config.js first.");
+    return;
   }
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
 
-function switchOwnerTab(tabName, btnEl) {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const errEl = document.getElementById("loginErrorMsg");
+  const btn = document.getElementById("loginSubmitBtn");
+
+  errEl.classList.add("hidden");
+  btn.disabled = true;
+  btn.textContent = "Signing In...";
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (err) {
+    errEl.textContent = "Sign-in failed: " + err.message;
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Sign In to Owner Portal";
+  }
+};
+
+window.ownerLogout = async function() {
+  if (auth) await signOut(auth);
+};
+
+window.switchOwnerTab = function(tabName, btnEl) {
   document.querySelectorAll(".owner-tab-btn").forEach(b => {
     b.className = "owner-tab-btn px-5 py-2.5 rounded-lg font-bold text-sm bg-white text-slate-700 hover:bg-slate-200";
   });
@@ -406,30 +529,42 @@ function switchOwnerTab(tabName, btnEl) {
 
   document.getElementById("ownerTabAppointments").classList.add("hidden");
   document.getElementById("ownerTabAvailability").classList.add("hidden");
+  document.getElementById("ownerTabPlans").classList.add("hidden");
   document.getElementById("ownerTabServices").classList.add("hidden");
 
   if (tabName === "appointments") document.getElementById("ownerTabAppointments").classList.remove("hidden");
   if (tabName === "availability") {
     document.getElementById("ownerTabAvailability").classList.remove("hidden");
-    renderOwnerAvailability();
+    window.renderOwnerAvailability();
+  }
+  if (tabName === "plans") {
+    document.getElementById("ownerTabPlans").classList.remove("hidden");
+    renderOwnerPlans();
   }
   if (tabName === "services") {
     document.getElementById("ownerTabServices").classList.remove("hidden");
     renderOwnerServices();
   }
-}
+};
 
 function refreshOwnerDashboard() {
-  document.getElementById("statTotal").textContent = state.appointments.length;
+  const totalEl = document.getElementById("statTotal");
+  if (!totalEl) return;
+
+  totalEl.textContent = state.appointments.length;
   document.getElementById("statPending").textContent = state.appointments.filter(a => a.status === "Pending").length;
   document.getElementById("statConfirmed").textContent = state.appointments.filter(a => a.status === "Confirmed").length;
-  document.getElementById("statServices").textContent = state.services.filter(s => s.active).length;
 
-  renderOwnerAppointments();
+  const activePlansCount = state.plans.filter(p => p.active !== false).length;
+  const activeServicesCount = state.services.filter(s => s.active !== false).length;
+  document.getElementById("statPlansServices").textContent = `${activePlansCount} / ${activeServicesCount}`;
+
+  window.renderOwnerAppointments();
+  renderOwnerPlans();
   renderOwnerServices();
 }
 
-function renderOwnerAppointments() {
+window.renderOwnerAppointments = function() {
   const filter = document.getElementById("adminStatusFilter").value;
   const tbody = document.getElementById("ownerAppointmentsTable");
 
@@ -486,20 +621,28 @@ function renderOwnerAppointments() {
       </td>
     </tr>
   `).join("");
-}
+};
 
-function updateAptStatus(id, newStatus) {
-  const apt = state.appointments.find(a => a.id === id);
-  if (apt) {
-    apt.status = newStatus;
-    saveState();
-    refreshOwnerDashboard();
+window.updateAptStatus = async function(id, newStatus) {
+  if (!db) return;
+  try {
+    await updateDoc(doc(db, "appointments", id), { status: newStatus });
+    if (newStatus === "Cancelled") {
+      await updateDoc(doc(db, "booked_slots", id), { status: "Cancelled" });
+    }
+  } catch (err) {
+    alert("Error updating status: " + err.message);
   }
-}
+};
 
-function renderOwnerAvailability() {
-  const dateStr = document.getElementById("ownerManageDate").value;
-  const isClosed = state.closedDays.includes(dateStr);
+// Availability Management (Firestore)
+window.renderOwnerAvailability = function() {
+  const dateInput = document.getElementById("ownerManageDate");
+  if (!dateInput) return;
+
+  const dateStr = dateInput.value;
+  const dayConfig = state.availabilityMap[dateStr] || { closedDay: false, blockedSlots: [] };
+  const isClosed = Boolean(dayConfig.closedDay);
   const toggleBtn = document.getElementById("toggleFullDayBtn");
 
   if (isClosed) {
@@ -510,8 +653,8 @@ function renderOwnerAvailability() {
     toggleBtn.className = "px-4 py-2 rounded-lg font-semibold text-sm bg-rose-600 text-white hover:bg-rose-700";
   }
 
-  const booked = getBookedSlotsForDate(dateStr);
-  const blocked = state.blockedSlots[dateStr] || [];
+  const booked = getBookedTimesForDate(dateStr);
+  const blocked = dayConfig.blockedSlots || [];
   const grid = document.getElementById("ownerSlotsGrid");
 
   grid.innerHTML = BASE_TIME_SLOTS.map(slot => {
@@ -542,40 +685,134 @@ function renderOwnerAvailability() {
       </button>
     `;
   }).join("");
-}
+};
 
-function toggleFullDayBlock() {
+window.toggleFullDayBlock = async function() {
+  if (!db) return;
   const dateStr = document.getElementById("ownerManageDate").value;
-  const idx = state.closedDays.indexOf(dateStr);
-  if (idx > -1) {
-    state.closedDays.splice(idx, 1);
-  } else {
-    state.closedDays.push(dateStr);
-  }
-  saveState();
-  renderOwnerAvailability();
-}
+  const current = state.availabilityMap[dateStr] || { closedDay: false, blockedSlots: [] };
+  await setDoc(doc(db, "availability", dateStr), {
+    closedDay: !current.closedDay,
+    blockedSlots: current.blockedSlots || []
+  });
+};
 
-function toggleSlotBlock(dateStr, slot) {
-  if (!state.blockedSlots[dateStr]) state.blockedSlots[dateStr] = [];
-  const idx = state.blockedSlots[dateStr].indexOf(slot);
+window.toggleSlotBlock = async function(dateStr, slot) {
+  if (!db) return;
+  const current = state.availabilityMap[dateStr] || { closedDay: false, blockedSlots: [] };
+  const updatedSlots = [...(current.blockedSlots || [])];
+  const idx = updatedSlots.indexOf(slot);
   if (idx > -1) {
-    state.blockedSlots[dateStr].splice(idx, 1);
+    updatedSlots.splice(idx, 1);
   } else {
-    state.blockedSlots[dateStr].push(slot);
+    updatedSlots.push(slot);
   }
-  saveState();
-  renderOwnerAvailability();
-}
+  await setDoc(doc(db, "availability", dateStr), {
+    closedDay: Boolean(current.closedDay),
+    blockedSlots: updatedSlots
+  });
+};
 
-function renderOwnerServices() {
-  const list = document.getElementById("ownerServicesList");
-  list.innerHTML = state.services.map(srv => `
-    <div class="bg-white p-5 rounded-2xl border ${srv.active ? "border-slate-200" : "border-slate-200 opacity-60"} shadow-sm flex flex-col justify-between gap-4">
+// Plans Management (Firestore)
+function renderOwnerPlans() {
+  const list = document.getElementById("ownerPlansList");
+  if (!list) return;
+
+  list.innerHTML = state.plans.map(plan => `
+    <div class="bg-white p-5 rounded-2xl border ${plan.active !== false ? "border-slate-200" : "border-slate-200 opacity-60"} shadow-sm flex flex-col justify-between gap-4">
       <div>
         <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${srv.active ? "bg-teal-100 text-teal-800" : "bg-slate-200 text-slate-600"}">
-            ${srv.active ? "Visible on Website" : "Hidden from Website"}
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${plan.active !== false ? "bg-teal-100 text-teal-800" : "bg-slate-200 text-slate-600"}">
+            ${plan.active !== false ? "Published" : "Hidden"}
+          </span>
+          <span class="text-xs font-semibold uppercase text-slate-400">${plan.category}</span>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 mt-2">${plan.title}</h3>
+        <p class="text-xs font-semibold text-teal-700">${plan.subtitle}</p>
+        <p class="text-sm text-slate-600 mt-1">${plan.description}</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <button onclick="editPlanItem('${plan.id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100">Edit</button>
+        <button onclick="togglePlanVisibility('${plan.id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100">
+          ${plan.active !== false ? "Hide" : "Publish"}
+        </button>
+        <button onclick="deletePlanItem('${plan.id}')" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.savePlanItem = async function(e) {
+  e.preventDefault();
+  if (!db) return;
+
+  const editId = document.getElementById("editPlanId").value;
+  const planId = editId || "plan-" + Date.now();
+  const existing = state.plans.find(p => p.id === planId);
+
+  const payload = {
+    category: document.getElementById("planCategory").value,
+    badge: document.getElementById("planBadge").value.trim(),
+    title: document.getElementById("planTitle").value.trim(),
+    subtitle: document.getElementById("planSubtitle").value.trim(),
+    description: document.getElementById("planDescription").value.trim(),
+    highlights: document.getElementById("planHighlights").value.split(",").map(s => s.trim()).filter(Boolean),
+    active: existing ? existing.active !== false : true
+  };
+
+  await setDoc(doc(db, "plans", planId), payload);
+  window.resetPlanForm();
+};
+
+window.editPlanItem = function(id) {
+  const plan = state.plans.find(p => p.id === id);
+  if (!plan) return;
+  document.getElementById("editPlanId").value = plan.id;
+  document.getElementById("planCategory").value = plan.category;
+  document.getElementById("planBadge").value = plan.badge;
+  document.getElementById("planTitle").value = plan.title;
+  document.getElementById("planSubtitle").value = plan.subtitle;
+  document.getElementById("planDescription").value = plan.description;
+  document.getElementById("planHighlights").value = (plan.highlights || []).join(", ");
+  document.getElementById("savePlanBtn").textContent = "Update Plan";
+  document.getElementById("cancelEditPlanBtn").classList.remove("hidden");
+};
+
+window.resetPlanForm = function() {
+  document.getElementById("editPlanId").value = "";
+  document.getElementById("planBadge").value = "";
+  document.getElementById("planTitle").value = "";
+  document.getElementById("planSubtitle").value = "";
+  document.getElementById("planDescription").value = "";
+  document.getElementById("planHighlights").value = "";
+  document.getElementById("savePlanBtn").textContent = "Save Plan";
+  document.getElementById("cancelEditPlanBtn").classList.add("hidden");
+};
+
+window.togglePlanVisibility = async function(id) {
+  if (!db) return;
+  const plan = state.plans.find(p => p.id === id);
+  if (plan) {
+    await setDoc(doc(db, "plans", id), { ...plan, active: plan.active === false });
+  }
+};
+
+window.deletePlanItem = async function(id) {
+  if (!db || !confirm("Delete this insurance plan from Firestore?")) return;
+  await deleteDoc(doc(db, "plans", id));
+};
+
+// Services Management (Firestore)
+function renderOwnerServices() {
+  const list = document.getElementById("ownerServicesList");
+  if (!list) return;
+
+  list.innerHTML = state.services.map(srv => `
+    <div class="bg-white p-5 rounded-2xl border ${srv.active !== false ? "border-slate-200" : "border-slate-200 opacity-60"} shadow-sm flex flex-col justify-between gap-4">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${srv.active !== false ? "bg-teal-100 text-teal-800" : "bg-slate-200 text-slate-600"}">
+            ${srv.active !== false ? "Visible on Website" : "Hidden from Website"}
           </span>
           <span class="text-xs font-semibold text-slate-500">${srv.duration}</span>
         </div>
@@ -583,8 +820,9 @@ function renderOwnerServices() {
         <p class="text-sm text-slate-600 mt-1">${srv.description}</p>
       </div>
       <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <button onclick="editServiceItem('${srv.id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100">Edit</button>
         <button onclick="toggleServiceVisibility('${srv.id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100">
-          ${srv.active ? "Hide Service" : "Publish Service"}
+          ${srv.active !== false ? "Hide Service" : "Publish Service"}
         </button>
         <button onclick="deleteService('${srv.id}')" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50">
           Delete
@@ -594,94 +832,157 @@ function renderOwnerServices() {
   `).join("");
 }
 
-function addNewService(e) {
+window.saveServiceItem = async function(e) {
   e.preventDefault();
-  const title = document.getElementById("newServiceTitle").value.trim();
-  const duration = document.getElementById("newServiceDuration").value.trim();
-  const description = document.getElementById("newServiceDesc").value.trim();
+  if (!db) return;
 
-  state.services.push({
-    id: "srv-" + Date.now(),
-    title,
-    duration,
+  const editId = document.getElementById("editServiceId").value;
+  const serviceId = editId || "srv-" + Date.now();
+  const existing = state.services.find(s => s.id === serviceId);
+
+  const payload = {
+    title: document.getElementById("newServiceTitle").value.trim(),
+    duration: document.getElementById("newServiceDuration").value.trim(),
     fee: "$0 Free",
-    active: true,
-    description
-  });
-  saveState();
-  e.target.reset();
-  refreshOwnerDashboard();
-}
+    active: existing ? existing.active !== false : true,
+    description: document.getElementById("newServiceDesc").value.trim()
+  };
 
-function toggleServiceVisibility(id) {
+  await setDoc(doc(db, "services", serviceId), payload);
+  window.resetServiceForm();
+};
+
+window.editServiceItem = function(id) {
+  const srv = state.services.find(s => s.id === id);
+  if (!srv) return;
+  document.getElementById("editServiceId").value = srv.id;
+  document.getElementById("newServiceTitle").value = srv.title;
+  document.getElementById("newServiceDuration").value = srv.duration;
+  document.getElementById("newServiceDesc").value = srv.description;
+  document.getElementById("saveServiceBtn").textContent = "Update Service";
+  document.getElementById("cancelEditServiceBtn").classList.remove("hidden");
+};
+
+window.resetServiceForm = function() {
+  document.getElementById("editServiceId").value = "";
+  document.getElementById("newServiceTitle").value = "";
+  document.getElementById("newServiceDuration").value = "";
+  document.getElementById("newServiceDesc").value = "";
+  document.getElementById("saveServiceBtn").textContent = "Save Service";
+  document.getElementById("cancelEditServiceBtn").classList.add("hidden");
+};
+
+window.toggleServiceVisibility = async function(id) {
+  if (!db) return;
   const srv = state.services.find(s => s.id === id);
   if (srv) {
-    srv.active = !srv.active;
-    saveState();
-    refreshOwnerDashboard();
+    await setDoc(doc(db, "services", id), { ...srv, active: srv.active === false });
   }
-}
+};
 
-function deleteService(id) {
-  if (!confirm("Remove this service from your agency list?")) return;
-  state.services = state.services.filter(s => s.id !== id);
-  saveState();
-  refreshOwnerDashboard();
-}
+window.deleteService = async function(id) {
+  if (!db || !confirm("Remove this service from Firestore?")) return;
+  await deleteDoc(doc(db, "services", id));
+};
 
-function openWalkInModal() {
-  renderPublicServices();
+// Walk-in Modal
+window.openWalkInModal = function() {
+  syncServiceDropdowns();
   document.getElementById("walkInDate").value = getTomorrowISO(1);
   document.getElementById("walkInTime").innerHTML = BASE_TIME_SLOTS.map(t => `<option value="${t}">${t}</option>`).join("");
   document.getElementById("walkInModal").classList.remove("hidden");
-}
+};
 
-function closeWalkInModal() {
+window.closeWalkInModal = function() {
   document.getElementById("walkInModal").classList.add("hidden");
-}
+};
 
-function saveWalkInBooking(e) {
+window.saveWalkInBooking = async function(e) {
   e.preventDefault();
-  state.appointments.unshift({
-    id: "APT-" + Math.floor(1000 + Math.random() * 9000),
+  if (!db) return;
+
+  const aptId = "APT-" + Math.floor(1000 + Math.random() * 9000);
+  const dateStr = document.getElementById("walkInDate").value;
+  const timeStr = document.getElementById("walkInTime").value;
+
+  await setDoc(doc(db, "appointments", aptId), {
+    id: aptId,
     clientName: document.getElementById("walkInName").value.trim(),
     clientPhone: document.getElementById("walkInPhone").value.trim(),
     clientEmail: "Walk-In / Phone Client",
     clientZip: document.getElementById("walkInZip").value.trim(),
     service: document.getElementById("walkInService").value,
     format: "In-Office / Phone (Owner Added)",
-    date: document.getElementById("walkInDate").value,
-    time: document.getElementById("walkInTime").value,
+    date: dateStr,
+    time: timeStr,
     notes: "Added directly by agency owner.",
-    status: "Confirmed"
+    status: "Confirmed",
+    createdAt: serverTimestamp()
   });
-  saveState();
-  closeWalkInModal();
-  refreshOwnerDashboard();
-}
 
-function resetDemoData() {
-  if (!confirm("Reset appointments, blocked times, and services to default sample data?")) return;
-  localStorage.removeItem("cs_services");
-  localStorage.removeItem("cs_appointments");
-  localStorage.removeItem("cs_blocked_slots");
-  localStorage.removeItem("cs_closed_days");
-  location.reload();
-}
+  await setDoc(doc(db, "booked_slots", aptId), {
+    date: dateStr,
+    time: timeStr,
+    status: "Active"
+  });
+
+  window.closeWalkInModal();
+};
+
+// One-click Firestore Seed for Initial Plans & Services
+window.seedDefaultDataToFirestore = async function() {
+  if (!db) return;
+  if (!confirm("Upload the default 6 insurance plans and 6 services to your Firestore database?")) return;
+
+  for (const plan of DEFAULT_PLANS) {
+    await setDoc(doc(db, "plans", plan.id), plan);
+  }
+  for (const srv of DEFAULT_SERVICES) {
+    await setDoc(doc(db, "services", srv.id), srv);
+  }
+  alert("Default plans and services uploaded to Firestore!");
+};
 
 // =========================================================================
 // INITIALIZE ON PAGE LOAD
 // =========================================================================
 window.addEventListener("DOMContentLoaded", () => {
   const tomorrow = getTomorrowISO(1);
-  const bookDateInput = document.getElementById("bookDate");
-  bookDateInput.min = getTomorrowISO(0);
-  bookDateInput.value = tomorrow;
+  const isOwnerPage = document.body.dataset.portal === "owner";
 
-  const ownerDateInput = document.getElementById("ownerManageDate");
-  ownerDateInput.value = tomorrow;
+  if (isOwnerPage) {
+    const ownerDateInput = document.getElementById("ownerManageDate");
+    if (ownerDateInput) ownerDateInput.value = tomorrow;
 
-  renderPlans("all");
-  renderPublicServices();
-  renderAvailableSlots();
+    if (!isFirebaseConfigured()) {
+      document.getElementById("configWarningBanner").classList.remove("hidden");
+      return;
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      const loginGate = document.getElementById("ownerLoginGate");
+      const ownerView = document.getElementById("ownerView");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const userLabel = document.getElementById("signedInUserLabel");
+
+      if (user) {
+        loginGate.classList.add("hidden");
+        ownerView.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+        userLabel.textContent = `Signed in as ${user.email}`;
+        startOwnerListeners();
+      } else {
+        ownerView.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        loginGate.classList.remove("hidden");
+      }
+    });
+  } else {
+    const bookDateInput = document.getElementById("bookDate");
+    if (bookDateInput) {
+      bookDateInput.min = getTomorrowISO(0);
+      bookDateInput.value = tomorrow;
+    }
+    startPublicListeners();
+  }
 });

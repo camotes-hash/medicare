@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Public can read active insurance plans; only signed-in owner can modify
+    match /plans/{planId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Public can read offered services; only signed-in owner can modify
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Public can read blocked hours & closed days; only signed-in owner can modify
+    match /availability/{dateId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Public can create Pending bookings (with basic field checks);
+    // Only signed-in owner can read full client contact details, confirm, or delete
+    match /appointments/{appointmentId} {
+      allow create: if request.resource.data.status == 'Pending'
+                    && request.resource.data.clientName is string
+                    && request.resource.data.clientPhone is string
+                    && request.resource.data.date is string
+                    && request.resource.data.time is string;
+      allow read, update, delete: if request.auth != null;
+    }
+
+    // Public calendar lock slots (only stores date, time, status—no client PII)
+    // Used so public visitors see booked times as unavailable without exposing names/phones
+    match /booked_slots/{slotDocId} {
+      allow read: if true;
+      allow create: if request.resource.data.status == 'Active'
+                    && request.resource.data.date is string
+                    && request.resource.data.time is string;
+      allow update, delete: if request.auth != null;
+    }
+  }
+}
