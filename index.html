@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareShield Medicare & Health | Plans, Services & Appointment Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Top Utility Banner -->
+  <div class="bg-teal-900 text-teal-50 text-sm py-2 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+      <div class="flex items-center gap-4">
+        <span>Licensed Medicare & Health Insurance Advisory</span>
+        <span class="hidden md:inline text-teal-300">|</span>
+        <span class="hidden md:inline">No-Cost Plan Comparisons & Enrollment Support</span>
+      </div>
+      <div class="flex items-center gap-4 font-medium">
+        <span>Call Toll-Free: (800) 555-0194</span>
+        <span>Mon–Sat: 8:00 AM – 6:00 PM</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-teal-700 text-white flex items-center justify-center font-extrabold text-xl shadow-sm">
+          CS
+        </div>
+        <div>
+          <span class="block text-xl font-extrabold text-slate-900 tracking-tight leading-none">CareShield</span>
+          <span class="block text-xs font-semibold text-teal-700 uppercase tracking-wider mt-1">Medicare & Health Advisory</span>
+        </div>
+      </div>
+
+      <!-- Client Nav Links -->
+      <nav id="clientNavLinks" class="hidden md:flex items-center gap-8 text-base font-medium text-slate-700">
+        <a href="#plans" class="hover:text-teal-700 transition">Insurance Plans</a>
+        <a href="#services" class="hover:text-teal-700 transition">Offered Services</a>
+        <a href="#book" class="hover:text-teal-700 transition">Book Appointment</a>
+      </nav>
+
+      <!-- Mode Switcher & Primary CTA -->
+      <div class="flex items-center gap-3">
+        <button
+          id="modeToggleBtn"
+          onclick="togglePortalMode()"
+          class="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition flex items-center gap-2"
+        >
+          <span id="modeIcon">🔒</span>
+          <span id="modeLabel">Owner Portal</span>
+        </button>
+        <a
+          id="navBookBtn"
+          href="#book"
+          class="hidden sm:inline-flex px-5 py-2.5 rounded-lg bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 transition shadow-sm"
+        >
+          Schedule Consultation
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CLIENT WEBSITE VIEW
+       ===================================================================== -->
+  <main id="clientView">
+
+    <!-- Hero Section -->
+    <section class="bg-gradient-to-br from-teal-900 via-teal-800 to-slate-900 text-white py-16 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-700/60 border border-teal-500/40 text-teal-100 text-sm font-medium">
+            <span>2026–2027 Annual Enrollment & Year-Round Guidance</span>
+          </div>
+          <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            Clear, Personalized Medicare & Health Insurance Guidance.
+          </h1>
+          <p class="text-lg sm:text-xl text-teal-100 leading-relaxed max-w-2xl">
+            Compare Medicare Advantage, Medigap Supplement, Part D Prescription plans, and Individual Health coverage side-by-side with licensed local advisors—at zero cost to you.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-4 pt-2">
+            <a href="#book" class="px-7 py-4 rounded-xl bg-amber-400 text-slate-950 font-bold text-lg text-center hover:bg-amber-300 transition shadow-lg">
+              Book Free 1-on-1 Consultation
+            </a>
+            <a href="#plans" class="px-7 py-4 rounded-xl bg-white/10 border border-white/25 text-white font-semibold text-lg text-center hover:bg-white/20 transition">
+              Explore Coverage Options
+            </a>
+          </div>
+          <div class="grid grid-cols-3 gap-4 pt-6 border-t border-teal-700/60 text-sm">
+            <div>
+              <span class="block text-2xl font-extrabold text-amber-300">20+</span>
+              <span class="text-teal-200">Top National Carriers</span>
+            </div>
+            <div>
+              <span class="block text-2xl font-extrabold text-amber-300">$0 Fee</span>
+              <span class="text-teal-200">Advisory & Plan Reviews</span>
+            </div>
+            <div>
+              <span class="block text-2xl font-extrabold text-amber-300">In-Person</span>
+              <span class="text-teal-200">Phone & Video Consults</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Consultation Card -->
+        <div class="lg:col-span-5 bg-white text-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-200">
+          <h2 class="text-2xl font-bold text-slate-900">Quick Appointment Finder</h2>
+          <p class="text-slate-600 text-sm mt-1">Select a topic to jump directly to available calendar times.</p>
+          <div class="mt-5 space-y-3">
+            <button onclick="quickSelectTopic('New to Medicare (Turning 65)')" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-teal-600 hover:bg-teal-50/50 transition flex justify-between items-center group">
+              <div>
+                <span class="font-bold text-slate-900 block">Turning 65 / New to Medicare</span>
+                <span class="text-xs text-slate-500">Part A & B timelines, penalties & plan selection</span>
+              </div>
+              <span class="text-teal-700 font-bold group-hover:translate-x-1 transition">&rarr;</span>
+            </button>
+            <button onclick="quickSelectTopic('Annual Medicare Plan Review')" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-teal-600 hover:bg-teal-50/50 transition flex justify-between items-center group">
+              <div>
+                <span class="font-bold text-slate-900 block">Annual Plan & Drug Checkup</span>
+                <span class="text-xs text-slate-500">Verify doctors, prescriptions & lower copays</span>
+              </div>
+              <span class="text-teal-700 font-bold group-hover:translate-x-1 transition">&rarr;</span>
+            </button>
+            <button onclick="quickSelectTopic('Individual / Family ACA Health Plan')" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-teal-600 hover:bg-teal-50/50 transition flex justify-between items-center group">
+              <div>
+                <span class="font-bold text-slate-900 block">Individual & Family Health</span>
+                <span class="text-xs text-slate-500">Marketplace subsidies, Dental & Vision plans</span>
+              </div>
+              <span class="text-teal-700 font-bold group-hover:translate-x-1 transition">&rarr;</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Insurance Plans Section -->
+    <section id="plans" class="py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <span class="text-sm font-bold uppercase tracking-wider text-teal-700">Coverage Options</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">Medicare & Health Insurance Plans</h2>
+          <p class="text-slate-600 text-lg mt-2 max-w-2xl">Filter plans by category to understand what each option covers before your consultation.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="planFilters">
+          <button onclick="filterPlans('all', this)" class="plan-filter-btn px-4 py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white">All Plans</button>
+          <button onclick="filterPlans('medicare', this)" class="plan-filter-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Medicare</button>
+          <button onclick="filterPlans('supplemental', this)" class="plan-filter-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Supplement & Drug</button>
+          <button onclick="filterPlans('individual', this)" class="plan-filter-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Individual & Ancillary</button>
+        </div>
+      </div>
+
+      <div id="plansGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Populated dynamically via app.js -->
+      </div>
+    </section>
+
+    <!-- Offered Services Section (Managed by Owner) -->
+    <section id="services" class="bg-white border-y border-slate-200 py-16 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-12">
+          <span class="text-sm font-bold uppercase tracking-wider text-teal-700">Advisory & Enrollment Support</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">Services Offered by Our Agency</h2>
+          <p class="text-slate-600 text-lg mt-2">Every service below is available in-office, over the phone, or via secure video call.</p>
+        </div>
+
+        <div id="publicServicesGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Populated dynamically from shared state -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Appointment Scheduler Section -->
+    <section id="book" class="py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-10">
+          <span class="text-sm font-bold uppercase tracking-wider text-teal-700">Live Schedule</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">Schedule Your Appointment</h2>
+          <p class="text-slate-600 text-lg mt-2">Available time slots sync directly with our advisory calendar.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+          <form id="bookingForm" onsubmit="submitAppointment(event)" class="p-6 sm:p-10 space-y-8">
+            
+            <!-- Step 1: Service & Format -->
+            <div>
+              <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
+                <span class="w-7 h-7 rounded-full bg-teal-700 text-white text-sm flex items-center justify-center">1</span>
+                Choose Consultation Topic & Meeting Type
+              </h3>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Service / Topic *</label>
+                  <select id="bookService" required class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none"></select>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Consultation Format *</label>
+                  <select id="bookFormat" required class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none">
+                    <option value="In-Office Visit">In-Office Visit (Main Street Suite 200)</option>
+                    <option value="Phone Consultation">Phone Consultation</option>
+                    <option value="Video Call (Zoom/Meet)">Video Call (Zoom / Meet)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Date & Available Time Slot -->
+            <div class="pt-6 border-t border-slate-200">
+              <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
+                <span class="w-7 h-7 rounded-full bg-teal-700 text-white text-sm flex items-center justify-center">2</span>
+                Select Date & Available Time
+              </h3>
+              <div class="grid sm:grid-cols-12 gap-6 items-start">
+                <div class="sm:col-span-5">
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Preferred Date *</label>
+                  <input
+                    type="date"
+                    id="bookDate"
+                    required
+                    onchange="renderAvailableSlots()"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none"
+                  />
+                  <p id="dateStatusNote" class="text-xs text-slate-500 mt-2"></p>
+                </div>
+                <div class="sm:col-span-7">
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Available Time Slots *</label>
+                  <div id="timeSlotsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                  <input type="hidden" id="selectedTimeSlot" required />
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: Contact Details -->
+            <div class="pt-6 border-t border-slate-200">
+              <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
+                <span class="w-7 h-7 rounded-full bg-teal-700 text-white text-sm flex items-center justify-center">3</span>
+                Your Contact Information
+              </h3>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name *</label>
+                  <input type="text" id="clientName" required placeholder="e.g., Margaret Holloway" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Phone Number *</label>
+                  <input type="tel" id="clientPhone" required placeholder="(555) 234-5678" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address *</label>
+                  <input type="email" id="clientEmail" required placeholder="margaret@example.com" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">ZIP Code (For Local Plan Rates) *</label>
+                  <input type="text" id="clientZip" required placeholder="e.g., 90210" maxlength="10" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Optional Notes (Current Doctors, Medications, or Questions)</label>
+                  <textarea id="clientNotes" rows="2" placeholder="Let us know if you'd like us to check specific doctors or prescriptions ahead of time..." class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:ring-2 focus:ring-teal-600 outline-none"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p class="text-xs text-slate-500">By booking, you agree to be contacted by a licensed advisor regarding your inquiry. No obligation to enroll.</p>
+              <button type="submit" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-teal-700 text-white font-bold text-lg hover:bg-teal-800 transition shadow-md">
+                Confirm Appointment
+              </button>
+            </div>
+          </form>
+
+          <!-- Booking Confirmation Banner -->
+          <div id="bookingConfirmation" class="hidden p-8 sm:p-12 bg-teal-50 text-center space-y-4">
+            <div class="w-16 h-16 rounded-full bg-teal-700 text-white flex items-center justify-center text-3xl mx-auto font-bold">✓</div>
+            <h3 class="text-2xl font-extrabold text-slate-900">Appointment Confirmed!</h3>
+            <p id="confirmationSummary" class="text-slate-700 text-lg max-w-xl mx-auto"></p>
+            <div class="pt-4 flex justify-center gap-3">
+              <button onclick="resetBookingForm()" class="px-6 py-3 rounded-xl bg-teal-700 text-white font-semibold hover:bg-teal-800 transition">
+                Book Another Appointment
+              </button>
+              <button onclick="togglePortalMode()" class="px-6 py-3 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold hover:bg-slate-100 transition">
+                View in Owner Portal &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compliance & Footer -->
+    <footer class="bg-slate-900 text-slate-300 py-12 px-4">
+      <div class="max-w-7xl mx-auto space-y-6">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-800">
+          <div>
+            <span class="text-xl font-extrabold text-white">CareShield Medicare & Health</span>
+            <p class="text-sm text-slate-400 mt-1">Independent Licensed Health & Medicare Insurance Brokerage</p>
+          </div>
+          <div class="text-sm text-slate-400">
+            Office: 450 Main Street, Suite 200 &bull; (800) 555-0194 &bull; support@careshieldhealth.example
+          </div>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          <strong>Medicare Disclaimer:</strong> We do not offer every plan available in your area. Currently we represent multiple organizations which offer products in your area. Please contact Medicare.gov, 1-800-MEDICARE, or your local State Health Insurance Program (SHIP) to get information on all of your options. Not connected with or endorsed by the U.S. government or the federal Medicare program.
+        </p>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =====================================================================
+       OWNER MANAGEMENT PORTAL VIEW
+       ===================================================================== -->
+  <section id="ownerView" class="hidden min-h-screen bg-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto space-y-8">
+      
+      <!-- Owner Header -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold uppercase">Owner Admin</span>
+            <span class="text-xs text-slate-500">Changes save automatically to browser storage</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Agency Schedule & Services Manager</h1>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="openWalkInModal()" class="px-4 py-2.5 rounded-xl bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 transition">
+            + Add Walk-In / Phone Booking
+          </button>
+          <button onclick="resetDemoData()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+            Reset Sample Data
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-slate-500">Total Appointments</span>
+          <span id="statTotal" class="block text-3xl font-extrabold text-slate-900 mt-1">0</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-amber-600">Pending Review</span>
+          <span id="statPending" class="block text-3xl font-extrabold text-amber-600 mt-1">0</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-teal-700">Confirmed</span>
+          <span id="statConfirmed" class="block text-3xl font-extrabold text-teal-700 mt-1">0</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-bold uppercase text-slate-500">Active Services</span>
+          <span id="statServices" class="block text-3xl font-extrabold text-slate-900 mt-1">0</span>
+        </div>
+      </div>
+
+      <!-- Owner Navigation Tabs -->
+      <div class="flex gap-2 border-b border-slate-300 pb-2">
+        <button onclick="switchOwnerTab('appointments', this)" class="owner-tab-btn px-5 py-2.5 rounded-lg font-bold text-sm tab-active">
+          Appointments Queue
+        </button>
+        <button onclick="switchOwnerTab('availability', this)" class="owner-tab-btn px-5 py-2.5 rounded-lg font-bold text-sm bg-white text-slate-700 hover:bg-slate-200">
+          Schedule & Blocked Hours
+        </button>
+        <button onclick="switchOwnerTab('services', this)" class="owner-tab-btn px-5 py-2.5 rounded-lg font-bold text-sm bg-white text-slate-700 hover:bg-slate-200">
+          Manage Offered Services
+        </button>
+      </div>
+
+      <!-- TAB 1: Appointments Queue -->
+      <div id="ownerTabAppointments" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <h2 class="text-lg font-bold text-slate-900">Client Appointments</h2>
+          <div class="flex gap-2">
+            <select id="adminStatusFilter" onchange="renderOwnerAppointments()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium">
+              <option value="all">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                <th class="py-3.5 px-4">Date & Time</th>
+                <th class="py-3.5 px-4">Client & Contact</th>
+                <th class="py-3.5 px-4">Service & Format</th>
+                <th class="py-3.5 px-4">Notes</th>
+                <th class="py-3.5 px-4">Status</th>
+                <th class="py-3.5 px-4 text-right">Owner Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ownerAppointmentsTable" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: Schedule & Availability Controls -->
+      <div id="ownerTabAvailability" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Daily Time Slot & Holiday Controls</h2>
+            <p class="text-sm text-slate-600">Select any date to block specific hours or close the office for the full day.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="text-sm font-semibold text-slate-700">Manage Date:</label>
+            <input type="date" id="ownerManageDate" onchange="renderOwnerAvailability()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <span class="font-bold text-slate-900 block">Close Entire Day</span>
+            <span class="text-xs text-slate-500">Prevents clients from selecting any slot on this date</span>
+          </div>
+          <button id="toggleFullDayBtn" onclick="toggleFullDayBlock()" class="px-4 py-2 rounded-lg font-semibold text-sm transition"></button>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold uppercase text-slate-500 mb-3">Hourly Time Slots (Click to Toggle Available / Blocked)</h3>
+          <div id="ownerSlotsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Manage Offered Services -->
+      <div id="ownerTabServices" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h2 class="text-lg font-bold text-slate-900 mb-4">Add New Offered Service</h2>
+          <form onsubmit="addNewService(event)" class="grid sm:grid-cols-12 gap-4 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Service Title</label>
+              <input type="text" id="newServiceTitle" required placeholder="e.g., Veterans Medicare Coordination" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Duration</label>
+              <input type="text" id="newServiceDuration" required placeholder="e.g., 45 mins" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Short Description</label>
+              <input type="text" id="newServiceDesc" required placeholder="How this helps clients..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full py-2 px-4 rounded-lg bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 transition">
+                + Add Service
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="ownerServicesList" class="grid md:grid-cols-2 gap-4"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Walk-in / Manual Booking Modal -->
+  <div id="walkInModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+        <h3 class="text-xl font-bold text-slate-900">Add Owner / Phone Appointment</h3>
+        <button onclick="closeWalkInModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
+      </div>
+      <form onsubmit="saveWalkInBooking(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Client Full Name *</label>
+          <input type="text" id="walkInName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Phone *</label>
+            <input type="tel" id="walkInPhone" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">ZIP Code *</label>
+            <input type="text" id="walkInZip" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Service *</label>
+          <select id="walkInService" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Date *</label>
+            <input type="date" id="walkInDate" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Time Slot *</label>
+            <select id="walkInTime" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeWalkInModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800">Save Confirmed Booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
